@@ -83,7 +83,6 @@ button.danger{border-color:#b23b3b;color:#b23b3b}
     <div class="row">
       <label>عنوان التقرير<input id="title" value="توثيق ملاحظات الصيانة"></label>
       <label>التاريخ<input id="date" type="date"></label>
-      <label>مقدَّم إلى<input id="manager" placeholder="السيد المدير المحترم"></label>
     </div>
   </div>
   <div id="items"></div>
@@ -106,10 +105,10 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAD8CAIAAABCVg65AA
 const MANAGER_NAME='د. محمد العازمي';
 const PREPARER='أمل البصري';
 const LEAD_NAME='سالم الغريب';
-const FIELDS = ['title','date','manager'];
+const FIELDS = ['title','date'];
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
-const blank = () => ({location:'', fault:'', details:'', priority:'متوسطة', status:'لم يتم الإصلاح', photos:[]});
-let data = {title:'توثيق ملاحظات الصيانة', author:'', date:today(), manager:'', items:[blank()]};
+const blank = () => ({location:'', fault:'', details:'', status:'لم يتم الإصلاح', photos:[]});
+let data = {title:'توثيق ملاحظات الصيانة', author:'', date:today(), items:[blank()]};
 let db = null;
 
 function el(tag, props = {}, ...kids){
@@ -193,9 +192,7 @@ function card(item, i){
     field('الموقع', 'location', el('input', {placeholder:'مثال: السلم المتحرك بجانب السوق الحرة'})),
     field('العطل', 'fault', el('input', {placeholder:'مثال: السلم المتحرك متعطّل'})),
     field('تفاصيل إضافية (اختياري)', 'details', el('textarea')),
-    el('div', {className:'row'},
-      field('الأولوية', 'priority', select(['عاجلة','متوسطة','عادية'])),
-      field('الحالة', 'status', select(['لم يتم الإصلاح','قيد الإصلاح','تم الإصلاح']))),
+    field('الحالة', 'status', select(['لم يتم الإصلاح','قيد الإصلاح','تم الإصلاح'])),
     el('label', {className:'filebtn'}, '📷 إضافة صور', file),
     thumbs);
 }
@@ -208,15 +205,13 @@ function buildReport(){
     el('div', {className:'meta'}, el('div', {textContent:dateText}),
       el('div', {}, 'إعداد : ', el('b', {textContent:PREPARER}))));
   const row = (tag, cells) => el('tr', {}, ...cells.map(c => el(tag, {textContent:c})));
-  const urgent = data.items.filter(x => x.priority === 'عاجلة').length;
   const fixed = data.items.filter(x => x.status === 'تم الإصلاح').length;
   const summary = el('section', {className:'page'}, header(),
-    el('p', {textContent: data.manager ? 'إلى: ' + data.manager : ''}),
     el('div',{className:'sumhead'},el('h2', {textContent:'ملخص الأعطال'}),el('img',{src:WRENCH,className:'wr'})),
-    el('p', {textContent:`العدد الكلي: ${data.items.length}  |  العاجلة: ${urgent}  |  تم إصلاحها: ${fixed}`}),
+    el('p', {textContent:`العدد الكلي: ${data.items.length}  |  تم إصلاحها: ${fixed}`}),
     el('table', {},
-      el('thead', {}, row('th', ['م','الموقع','العطل','الأولوية','الحالة'])),
-      el('tbody', {}, ...data.items.map((x,i) => row('td', [i+1, x.location, x.fault, x.priority, x.status])))),
+      el('thead', {}, row('th', ['م','الموقع','العطل','الحالة'])),
+      el('tbody', {}, ...data.items.map((x,i) => row('td', [i+1, x.location, x.fault, x.status])))),
     el('div', {className:'sign'},
       el('div', {}, 'رئيس فريق العمل', el('br'), el('b', {textContent:LEAD_NAME}), el('br'), 'التوقيع: ____________'),
       el('div', {}, 'مدير إدارة الهندسة', el('br'), el('b', {textContent:MANAGER_NAME}), el('br'), 'التوقيع: ____________')));
@@ -229,7 +224,7 @@ function buildReport(){
       el('div', {className:'loc', textContent:x.location}),
       el('div', {className:'title', textContent:`${i+1}. ${x.fault}`}),
       el('p', {textContent:x.details}),
-      el('div', {className:'tags', textContent:`الأولوية: ${x.priority}  |  الحالة: ${x.status}`})));
+      el('div', {className:'tags', textContent:`الحالة: ${x.status}`})));
     return el('section', {className:'page'}, ...parts);
   });
   $('report').replaceChildren(...pages, summary);
